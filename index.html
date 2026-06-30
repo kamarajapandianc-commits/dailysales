@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velava Poondu Sales</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#008000">
+
+<style>
+body{font-family:Arial;background:#f4f4f4;padding:15px}
+.box{background:white;padding:15px;border-radius:12px;max-width:1100px;margin:auto}
+h2,h3{text-align:center}
+.dateBox{background:#fff3cd;padding:10px;border-radius:8px;text-align:center;font-weight:bold;margin-bottom:15px}
+.status{padding:10px;border-radius:8px;text-align:center;font-weight:bold;margin-bottom:10px}
+.online{background:#d4edda;color:#155724}
+.offline{background:#f8d7da;color:#721c24}
+.note{background:#e7f3ff;padding:10px;border-radius:8px;font-size:14px;margin-bottom:10px}
+input,select,button{width:100%;padding:10px;margin:5px 0;font-size:16px;box-sizing:border-box}
+button{background:green;color:white;border:none;border-radius:8px;cursor:pointer}
+.printBtn{background:#0b5ed7}
+.deleteBtn{background:red;padding:6px}
+.expenseBox{background:#fff0f0;padding:12px;border-radius:10px;margin-top:20px}
+.summary{background:#e8ffe8;padding:15px;border-radius:10px;margin-top:15px;font-size:20px;font-weight:bold}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{border:1px solid #ccc;padding:8px;text-align:center}
+th{background:#222;color:white}
+.pending{background:#fff3cd}
+@media print{button,input,select,label,.note,.status{display:none}}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Velava Poondu Daily Sales</h2>
+
+<div class="dateBox">
+Current Date & Time : <span id="dateTime"></span>
+</div>
+
+<div id="netStatus" class="status"></div>
+
+<label>Select Date to View Sales</label>
+<input type="date" id="selectedDate">
+
+<div class="note">
+Garlic type stock page-la add pannina inga dropdown-la varum. Sale add pannina stock automatic reduce aagum.
+</div>
+
+<label>Garlic Type</label>
+<select id="garlicType">
+  <option value="">Loading...</option>
+</select>
+
+<label>Custom Rate Optional</label>
+<input type="number" id="customRate" placeholder="Example: 150">
+
+<label>Quantity</label>
+<input type="number" id="quantity" placeholder="Enter Quantity">
+
+<label>Unit</label>
+<select id="unit">
+  <option value="gram">Gram</option>
+  <option value="kg">KG</option>
+</select>
+
+<button id="addBtn">Add Sale</button>
+<button class="printBtn" onclick="window.print()">Print Report</button>
+
+<h3>Selected Date Sales</h3>
+
+<table>
+<thead>
+<tr>
+  <th>No</th>
+  <th>Date & Time</th>
+  <th>Garlic Type</th>
+  <th>Rate Used</th>
+  <th>Quantity</th>
+  <th>Amount</th>
+  <th>Status</th>
+  <th>Delete</th>
+</tr>
+</thead>
+<tbody id="salesTable"></tbody>
+</table>
+
+<div class="expenseBox">
+<h3>Selected Date Expense</h3>
+
+<label>Expense Name</label>
+<input type="text" id="expenseName" placeholder="Example: Tea, Diesel, Rent">
+
+<label>Expense Amount</label>
+<input type="number" id="expenseAmount" placeholder="Enter Expense Amount">
+
+<button id="addExpenseBtn">Add Expense</button>
+
+<table>
+<thead>
+<tr>
+  <th>No</th>
+  <th>Date & Time</th>
+  <th>Expense</th>
+  <th>Amount</th>
+  <th>Status</th>
+  <th>Delete</th>
+</tr>
+</thead>
+<tbody id="expenseTable"></tbody>
+</table>
+</div>
+
+<div class="summary">
+<p>Selected Date Sale Amount : ₹<span id="totalAmount">0</span></p>
+<p>Selected Date Expense : ₹<span id="todayExpense">0</span></p>
+<p>Final Amount After Expense : ₹<span id="finalAmount">0</span></p>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjZ_cyYYwwrznuCQxiAAcbhBvhl5mhh2s",
+  authDomain: "daily-sales-e0c59.firebaseapp.com",
+  databaseURL: "https://daily-sales-e0c59-default-rtdb.firebaseio.com",
+  projectId: "daily-sales-e0c59",
+  storageBucket: "daily-sales-e0c59.firebasestorage.app",
+  messagingSenderId: "484275456199",
+  appId: "1:484275456199:web:21ac66a3fb1b3edbad16e2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const stockRef = ref(db, "garlicStocks");
+const salesRef = ref(db, "poonduSales");
+const expenseRef = ref(db, "expenses");
+
+let stocks = [];
+let firebaseSales = [];
+let firebaseExpenses = [];
+
+let selectedSaleAmount = 0;
+let selectedExpenseAmount = 0;
+
+function getTodayKey(){
+  return new Date().toISOString().split("T")[0];
+}
+
+function fullDateTime(){
+  return new Date().toLocaleString("en-IN",{
+    day:"2-digit",
+    month:"2-digit",
+    year:"numeric",
+    hour:"2-digit",
+    minute:"2-digit",
+    second:"2-digit",
+    hour12:true
+  });
+}
+
+function updateDateTime(){
+  document.getElementById("dateTime").innerText = fullDateTime();
+}
+
+setInterval(updateDateTime,1000);
+updateDateTime();
+
+document.getElementById("selectedDate").value = getTodayKey();
+
+function updateNetStatus(){
+  const box = document.getElementById("netStatus");
+
+  if(navigator.onLine){
+    box.className = "status online";
+    box.innerText = "Internet ON - Firebase sync ready";
+  }else{
+    box.className = "status offline";
+    box.innerText = "Internet OFF - Local save only";
+  }
+}
+
+updateNetStatus();
+window.addEventListener("online", async()=>{updateNetStatus(); await syncPendingData();});
+window.addEventListener("offline", updateNetStatus);
+
+function getLocalSales(){
+  return JSON.parse(localStorage.getItem("offlineSales") || "[]");
+}
+
+function saveLocalSales(data){
+  localStorage.setItem("offlineSales", JSON.stringify(data));
+}
+
+function getLocalExpenses(){
+  return JSON.parse(localStorage.getItem("offlineExpenses") || "[]");
+}
+
+function saveLocalExpenses(data){
+  localStorage.setItem("offlineExpenses", JSON.stringify(data));
+}
+
+function convertOldDateToKey(dateText){
+  if(!dateText) return "";
+  let firstPart = dateText.split(",")[0].trim();
+
+  if(firstPart.includes("/")){
+    let parts = firstPart.split("/");
+    let day = parts[0].padStart(2,"0");
+    let month = parts[1].padStart(2,"0");
+    let year = parts[2];
+    return `${year}-${month}-${day}`;
+  }
+
+  return "";
+}
+
+function getRecordDateKey(record){
+  if(record.dateKey) return record.dateKey;
+
+  if(record.dateOnly){
+    if(record.dateOnly.includes("-")) return record.dateOnly;
+    return convertOldDateToKey(record.dateOnly);
+  }
+
+  if(record.date) return convertOldDateToKey(record.date);
+
+  return "";
+}
+
+function getSoldKgByStock(stockId){
+  let fbSold = firebaseSales
+    .filter(s => s.stockId === stockId)
+    .reduce((sum,s) => sum + Number(s.saleKg || 0), 0);
+
+  let localSold = getLocalSales()
+    .filter(s => s.stockId === stockId)
+    .reduce((sum,s) => sum + Number(s.saleKg || 0), 0);
+
+  return fbSold + localSold;
+}
+
+function getStockById(id){
+  return stocks.find(s => s.id === id);
+}
+
+function renderGarlicDropdown(){
+  let select = document.getElementById("garlicType");
+  select.innerHTML = `<option value="">Select Garlic Type</option>`;
+
+  stocks.forEach(item => {
+    let s = item.data;
+    let soldKg = getSoldKgByStock(item.id);
+    let remaining = Number(s.buyKg || 0) - soldKg;
+
+    if(remaining > 0){
+      select.innerHTML += `
+        <option value="${item.id}">
+          ${s.name} (₹${s.sellPrice}/kg) | Remaining ${remaining.toFixed(3)} kg
+        </option>
+      `;
+    }
+  });
+}
+
+function updateFinalAmount(){
+  document.getElementById("totalAmount").innerText = selectedSaleAmount.toFixed(2);
+  document.getElementById("todayExpense").innerText = selectedExpenseAmount.toFixed(2);
+  document.getElementById("finalAmount").innerText =
+    (selectedSaleAmount - selectedExpenseAmount).toFixed(2);
+}
+
+function renderSales(){
+  let selectedDate = document.getElementById("selectedDate").value;
+  let table = document.getElementById("salesTable");
+  table.innerHTML = "";
+
+  selectedSaleAmount = 0;
+  let count = 1;
+
+  const combinedSales = [
+    ...firebaseSales.map(x => ({id:x.id, sale:x, source:"firebase"})),
+    ...getLocalSales().map(x => ({id:x.localId, sale:x, source:"local"}))
+  ];
+
+  combinedSales.forEach(item => {
+    let sale = item.sale;
+
+    if(getRecordDateKey(sale) === selectedDate){
+      selectedSaleAmount += Number(sale.amount || 0);
+
+      let statusText = item.source === "local" ? "Pending Sync" : "Synced";
+      let rowClass = item.source === "local" ? "pending" : "";
+
+      table.innerHTML += `
+        <tr class="${rowClass}">
+          <td>${count++}</td>
+          <td>${sale.date || "-"}</td>
+          <td>${sale.garlicType || "-"}</td>
+          <td>₹${sale.finalRate || sale.rateUsed || sale.sellRate}/KG</td>
+          <td>${sale.quantity || sale.saleQty} ${sale.unit || sale.saleUnit}</td>
+          <td>₹${Number(sale.amount || 0).toFixed(2)}</td>
+          <td>${statusText}</td>
+          <td>
+            <button class="deleteBtn" onclick="deleteSale('${item.id}','${item.source}')">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+  });
+
+  updateFinalAmount();
+  renderGarlicDropdown();
+}
+
+function renderExpenses(){
+  let selectedDate = document.getElementById("selectedDate").value;
+  let table = document.getElementById("expenseTable");
+  table.innerHTML = "";
+
+  selectedExpenseAmount = 0;
+  let count = 1;
+
+  const combinedExpenses = [
+    ...firebaseExpenses.map(x => ({id:x.id, exp:x, source:"firebase"})),
+    ...getLocalExpenses().map(x => ({id:x.localId, exp:x, source:"local"}))
+  ];
+
+  combinedExpenses.forEach(item => {
+    let exp = item.exp;
+
+    if(getRecordDateKey(exp) === selectedDate){
+      selectedExpenseAmount += Number(exp.amount || 0);
+
+      let statusText = item.source === "local" ? "Pending Sync" : "Synced";
+      let rowClass = item.source === "local" ? "pending" : "";
+
+      table.innerHTML += `
+        <tr class="${rowClass}">
+          <td>${count++}</td>
+          <td>${exp.date || "-"}</td>
+          <td>${exp.name}</td>
+          <td>₹${Number(exp.amount || 0).toFixed(2)}</td>
+          <td>${statusText}</td>
+          <td>
+            <button class="deleteBtn" onclick="deleteExpense('${item.id}','${item.source}')">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+  });
+
+  updateFinalAmount();
+}
+
+function renderAll(){
+  renderGarlicDropdown();
+  renderSales();
+  renderExpenses();
+}
+
+document.getElementById("selectedDate").addEventListener("change", renderAll);
+
+document.getElementById("addBtn").addEventListener("click", async () => {
+  let stockId = document.getElementById("garlicType").value;
+  let stockItem = getStockById(stockId);
+
+  if(!stockItem){
+    alert("Garlic type select pannunga");
+    return;
+  }
+
+  let stock = stockItem.data;
+
+  let customRate = Number(document.getElementById("customRate").value);
+  let quantity = Number(document.getElementById("quantity").value);
+  let unit = document.getElementById("unit").value;
+
+  if(quantity <= 0){
+    alert("Enter Quantity");
+    return;
+  }
+
+  let kgQty = unit === "gram" ? quantity / 1000 : quantity;
+  let soldAlready = getSoldKgByStock(stockId);
+  let remaining = Number(stock.buyKg || 0) - soldAlready;
+
+  if(kgQty > remaining){
+    alert("Stock illa. Remaining only " + remaining.toFixed(3) + " kg");
+    return;
+  }
+
+  let finalRate = customRate > 0 ? customRate : Number(stock.sellPrice);
+  let amount = kgQty * finalRate;
+  let profit = amount - (kgQty * Number(stock.buyPrice));
+
+  const saleData = {
+    localId: "local_sale_" + Date.now(),
+    stockId,
+    garlicType: stock.name,
+    buyPrice: Number(stock.buyPrice),
+    standardRate: Number(stock.sellPrice),
+    finalRate,
+    quantity,
+    unit,
+    saleKg: kgQty,
+    amount,
+    profit,
+    date: fullDateTime(),
+    dateKey: document.getElementById("selectedDate").value
+  };
+
+  if(navigator.onLine){
+    try{
+      await push(salesRef, saleData);
+      alert("Sale Added");
+    }catch(e){
+      let localSales = getLocalSales();
+      localSales.push(saleData);
+      saveLocalSales(localSales);
+      alert("Internet problem. Phone-la save aagiduchu.");
+    }
+  }else{
+    let localSales = getLocalSales();
+    localSales.push(saleData);
+    saveLocalSales(localSales);
+    alert("Offline Sale Added");
+  }
+
+  document.getElementById("quantity").value = "";
+  document.getElementById("customRate").value = "";
+  renderAll();
+});
+
+document.getElementById("addExpenseBtn").addEventListener("click", async () => {
+  let name = document.getElementById("expenseName").value.trim();
+  let amount = Number(document.getElementById("expenseAmount").value);
+
+  if(name === "" || amount <= 0){
+    alert("Expense name and amount enter pannunga");
+    return;
+  }
+
+  const expenseData = {
+    localId: "local_expense_" + Date.now(),
+    name,
+    amount,
+    date: fullDateTime(),
+    dateKey: document.getElementById("selectedDate").value
+  };
+
+  if(navigator.onLine){
+    try{
+      await push(expenseRef, expenseData);
+      alert("Expense Added");
+    }catch(e){
+      let localExpenses = getLocalExpenses();
+      localExpenses.push(expenseData);
+      saveLocalExpenses(localExpenses);
+      alert("Internet problem. Expense phone-la save aagiduchu.");
+    }
+  }else{
+    let localExpenses = getLocalExpenses();
+    localExpenses.push(expenseData);
+    saveLocalExpenses(localExpenses);
+    alert("Offline Expense Added");
+  }
+
+  document.getElementById("expenseName").value = "";
+  document.getElementById("expenseAmount").value = "";
+  renderAll();
+});
+
+window.deleteSale = async function(id, source){
+  if(!confirm("Delete this sale?")) return;
+
+  if(source === "local"){
+    let localSales = getLocalSales().filter(x => x.localId !== id);
+    saveLocalSales(localSales);
+  }else{
+    if(navigator.onLine){
+      await remove(ref(db, "poonduSales/" + id));
+    }else{
+      alert("Firebase sale delete panna internet venum.");
+    }
+  }
+
+  renderAll();
+};
+
+window.deleteExpense = async function(id, source){
+  if(!confirm("Delete this expense?")) return;
+
+  if(source === "local"){
+    let localExpenses = getLocalExpenses().filter(x => x.localId !== id);
+    saveLocalExpenses(localExpenses);
+  }else{
+    if(navigator.onLine){
+      await remove(ref(db, "expenses/" + id));
+    }else{
+      alert("Firebase expense delete panna internet venum.");
+    }
+  }
+
+  renderAll();
+};
+
+async function syncPendingData(){
+  if(!navigator.onLine) return;
+
+  let localSales = getLocalSales();
+  if(localSales.length > 0){
+    for(let sale of localSales){
+      await push(salesRef, sale);
+    }
+    saveLocalSales([]);
+  }
+
+  let localExpenses = getLocalExpenses();
+  if(localExpenses.length > 0){
+    for(let exp of localExpenses){
+      await push(expenseRef, exp);
+    }
+    saveLocalExpenses([]);
+  }
+
+  renderAll();
+}
+
+onValue(stockRef, snapshot => {
+  stocks = [];
+  snapshot.forEach(child => {
+    stocks.push({
+      id: child.key,
+      data: child.val()
+    });
+  });
+  renderAll();
+});
+
+onValue(salesRef, snapshot => {
+  firebaseSales = [];
+  snapshot.forEach(child => {
+    firebaseSales.push({
+      id: child.key,
+      ...child.val()
+    });
+  });
+  renderAll();
+});
+
+onValue(expenseRef, snapshot => {
+  firebaseExpenses = [];
+  snapshot.forEach(child => {
+    firebaseExpenses.push({
+      id: child.key,
+      ...child.val()
+    });
+  });
+  renderAll();
+});
+
+syncPendingData();
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("/service-worker.js")
+    .then(()=>console.log("Service Worker Registered"))
+    .catch(err=>console.log("SW Error",err));
+}
+</script>
+
+</body>
+</html>

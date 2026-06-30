@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velava Poondu Sales</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:#f4f4f4;
+  padding:15px
+}
+.box{
+  background:white;
+  padding:15px;
+  border-radius:12px;
+  max-width:1100px;
+  margin:auto
+}
+h2,h3{text-align:center}
+.dateBox{
+  background:#fff3cd;
+  padding:10px;
+  border-radius:8px;
+  text-align:center;
+  font-weight:bold;
+  margin-bottom:15px
+}
+.status{
+  padding:10px;
+  border-radius:8px;
+  text-align:center;
+  font-weight:bold;
+  margin-bottom:10px
+}
+.online{background:#d4edda;color:#155724}
+.offline{background:#f8d7da;color:#721c24}
+.note{
+  background:#e7f3ff;
+  padding:10px;
+  border-radius:8px;
+  font-size:14px;
+  margin-bottom:10px
+}
+input,select,button{
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  font-size:16px;
+  box-sizing:border-box
+}
+button{
+  background:green;
+  color:white;
+  border:none;
+  border-radius:8px;
+  cursor:pointer
+}
+.voiceBtn{
+  background:#8a2be2;
+  font-size:18px
+}
+.stopBtn{background:red}
+.printBtn{background:#0b5ed7}
+.deleteBtn{
+  background:red;
+  padding:6px
+}
+.expenseBox{
+  background:#fff0f0;
+  padding:12px;
+  border-radius:10px;
+  margin-top:20px
+}
+.summary{
+  background:#e8ffe8;
+  padding:15px;
+  border-radius:10px;
+  margin-top:15px;
+  font-size:20px;
+  font-weight:bold
+}
+.voiceBox{
+  background:#f2e8ff;
+  padding:12px;
+  border-radius:10px;
+  margin:10px 0;
+  font-weight:bold;
+  text-align:center
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:15px
+}
+th,td{
+  border:1px solid #ccc;
+  padding:8px;
+  text-align:center
+}
+th{
+  background:#222;
+  color:white
+}
+.pending{background:#fff3cd}
+
+.dashboard{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:12px;
+  margin:15px 0;
+}
+.dashCard{
+  background:linear-gradient(135deg,#ffffff,#eef8f0);
+  border-left:6px solid #0f8a3b;
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 5px 16px rgba(0,0,0,0.08);
+}
+.dashCard small{
+  color:#555;
+  font-weight:bold;
+}
+.dashCard b{
+  display:block;
+  margin-top:8px;
+  font-size:22px;
+  color:#143d24;
+}
+.dashCard.orange{border-left-color:#f59e0b;background:linear-gradient(135deg,#ffffff,#fff7e6)}
+.dashCard.blue{border-left-color:#2563eb;background:linear-gradient(135deg,#ffffff,#eef4ff)}
+.dashCard.red{border-left-color:#dc2626;background:linear-gradient(135deg,#ffffff,#fff0f0)}
+.dashCard.purple{border-left-color:#7c3aed;background:linear-gradient(135deg,#ffffff,#f4edff)}
+.quickActions{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:10px;
+  margin:12px 0;
+}
+.actionBtn{background:#123524}
+.reportBtn{background:#2563eb}
+.stockBtn{background:#0f766e}
+canvas#dayChart{
+  width:100%;
+  height:260px;
+  background:white;
+  border-radius:14px;
+  margin-top:15px;
+  border:1px solid #ddd;
+}
+.dashboardTitle{
+  margin-top:18px;
+  background:#123524;
+  color:white;
+  padding:12px;
+  border-radius:12px;
+  text-align:center;
+}
+
+@media print{
+  button,input,select,label,.note,.status,.voiceBox{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+
+<h2>Velava Poondu Daily Sales</h2>
+
+<div class="dateBox">
+Current Date & Time : <span id="dateTime"></span>
+</div>
+
+<div id="netStatus" class="status"></div>
+
+<h3 class="dashboardTitle">📊 Today / Selected Date Dashboard</h3>
+
+<div class="dashboard">
+  <div class="dashCard purple"><small>Selected Sale Date</small><b><span id="dashDate">-</span></b></div>
+  <div class="dashCard blue"><small>Total Sale Amount</small><b>₹<span id="dashSale">0</span></b></div>
+  <div class="dashCard"><small>Total Kg Sold</small><b><span id="dashKg">0</span> Kg</b></div>
+  <div class="dashCard orange"><small>Total Expense</small><b>₹<span id="dashExpense">0</span></b></div>
+  <div class="dashCard purple"><small>Net Amount</small><b>₹<span id="dashNet">0</span></b></div>
+  <div class="dashCard"><small>Top Garlic</small><b><span id="dashTop">-</span></b></div>
+  <div class="dashCard red"><small>Remaining Stock</small><b><span id="dashRemaining">0</span> Kg</b></div>
+</div>
+
+<div class="quickActions">
+  <button onclick="location.href='expense.html'">💰 Expense</button>
+  <button class="stockBtn" onclick="location.href='garlicstore.html'">🧄 Garlic Stock</button>
+  <button class="actionBtn" onclick="location.href='report.html'">📈 Full Report</button>
+</div>
+
+<canvas id="dayChart"></canvas>
+
+
+<label>Select Date to View Sales</label>
+<input type="date" id="selectedDate">
+
+<div class="note">
+Voice examples: “100 2 kg”, “160 500 gram”, “100 arai kilo”, “100 kaal kilo”. Custom rate example: “100 2 kg 120” = ₹100 rate stock select aagum, but sale ₹120/kg-la save aagum.
+</div>
+
+<div class="voiceBox">
+  <p id="voiceText">Voice command waiting...</p>
+  <button class="voiceBtn" id="voiceBtn">🎤 Start Continuous Voice Sale</button>
+  <button class="stopBtn" id="stopVoiceBtn">Stop Voice</button>
+</div>
+
+<label>Garlic Type</label>
+<select id="garlicType">
+  <option value="">Loading...</option>
+</select>
+
+<label>Stock Rate Per KG</label>
+<input type="number" id="sellingRate" placeholder="Stock Rate Per KG">
+
+<label>Custom Selling Rate Per KG (Optional)</label>
+<input type="number" id="customRate" placeholder="Optional Custom Rate Per KG">
+
+<label>Quantity</label>
+<input type="number" id="quantity" placeholder="Enter Quantity">
+
+<label>Unit</label>
+<select id="unit">
+  <option value="gram">Gram</option>
+  <option value="kg">KG</option>
+</select>
+
+<button id="addBtn">Add Sale</button>
+<button class="printBtn" onclick="window.print()">🖨️ Print Selected Date</button>
+
+
+<h3>Selected Date Sales</h3>
+
+<table>
+<thead>
+<tr>
+  <th>No</th>
+  <th>Date & Time</th>
+  <th>Garlic Type</th>
+  <th>Selling Rate</th>
+  <th>Quantity</th>
+  <th>Amount</th>
+  <th>Status</th>
+  <th>Delete</th>
+</tr>
+</thead>
+<tbody id="salesTable"></tbody>
+</table>
+
+<div class="expenseBox">
+<h3>Selected Date Expense</h3>
+
+<label>Expense Name</label>
+<input type="text" id="expenseName" placeholder="Example: Tea, Diesel, Rent">
+
+<label>Expense Amount</label>
+<input type="number" id="expenseAmount" placeholder="Enter Expense Amount">
+
+<button id="addExpenseBtn">Add Expense</button>
+
+<table>
+<thead>
+<tr>
+  <th>No</th>
+  <th>Date & Time</th>
+  <th>Expense</th>
+  <th>Amount</th>
+  <th>Status</th>
+  <th>Delete</th>
+</tr>
+</thead>
+<tbody id="expenseTable"></tbody>
+</table>
+</div>
+
+<div class="summary">
+<p>Selected Date Sale Amount : ₹<span id="totalAmount">0</span></p>
+<p>Selected Date Expense : ₹<span id="todayExpense">0</span></p>
+<p>Final Amount After Expense : ₹<span id="finalAmount">0</span></p>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, push, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjZ_cyYYwwrznuCQxiAAcbhBvhl5mhh2s",
+  authDomain: "daily-sales-e0c59.firebaseapp.com",
+  databaseURL: "https://daily-sales-e0c59-default-rtdb.firebaseio.com",
+  projectId: "daily-sales-e0c59",
+  storageBucket: "daily-sales-e0c59.firebasestorage.app",
+  messagingSenderId: "484275456199",
+  appId: "1:484275456199:web:21ac66a3fb1b3edbad16e2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const stockRef = ref(db,"garlicStocks");
+const salesRef = ref(db,"poonduSales");
+const expenseRef = ref(db,"expenses");
+
+let stocks = [];
+let firebaseSales = [];
+let firebaseExpenses = [];
+let selectedSaleAmount = 0;
+let selectedExpenseAmount = 0;
+let recognition = null;
+let voiceRunning = false;
+let isAddingVoiceSale = false;
+
+function getTodayKey(){
+  return new Date().toISOString().split("T")[0];
+}
+
+function fullDateTime(){
+  return new Date().toLocaleString("en-IN",{
+    day:"2-digit",
+    month:"2-digit",
+    year:"numeric",
+    hour:"2-digit",
+    minute:"2-digit",
+    second:"2-digit",
+    hour12:true
+  });
+}
+
+function updateDateTime(){
+  document.getElementById("dateTime").innerText = fullDateTime();
+}
+
+setInterval(updateDateTime,1000);
+updateDateTime();
+
+document.getElementById("selectedDate").value = getTodayKey();
+
+function updateNetStatus(){
+  const b = document.getElementById("netStatus");
+
+  if(navigator.onLine){
+    b.className = "status online";
+    b.innerText = "Internet ON - Firebase sync ready";
+  }else{
+    b.className = "status offline";
+    b.innerText = "Internet OFF - Local save only";
+  }
+}
+
+updateNetStatus();
+
+window.addEventListener("online", async()=>{
+  updateNetStatus();
+  await syncPendingData();
+});
+
+window.addEventListener("offline", updateNetStatus);
+
+function getLocalSales(){
+  return JSON.parse(localStorage.getItem("offlineSales") || "[]");
+}
+
+function saveLocalSales(d){
+  localStorage.setItem("offlineSales", JSON.stringify(d));
+}
+
+function getLocalExpenses(){
+  return JSON.parse(localStorage.getItem("offlineExpenses") || "[]");
+}
+
+function saveLocalExpenses(d){
+  localStorage.setItem("offlineExpenses", JSON.stringify(d));
+}
+
+function convertOldDateToKey(t){
+  if(!t) return "";
+
+  let f = t.split(",")[0].trim();
+
+  if(f.includes("/")){
+    let p = f.split("/");
+    return `${p[2]}-${p[1].padStart(2,"0")}-${p[0].padStart(2,"0")}`;
+  }
+
+  return "";
+}
+
+function getRecordDateKey(r){
+  if(r.dateKey) return r.dateKey;
+
+  if(r.dateOnly){
+    if(r.dateOnly.includes("-")) return r.dateOnly;
+    return convertOldDateToKey(r.dateOnly);
+  }
+
+  if(r.date) return convertOldDateToKey(r.date);
+
+  return "";
+}
+
+function getStockById(id){
+  return stocks.find(s => s.id === id);
+}
+
+function getSoldKgByStock(id){
+  let st = getStockById(id);
+  let opening = 0;
+
+  if(st){
+    opening = Number(st.data.openingSoldKg || 0);
+  }
+
+  let fb = firebaseSales
+    .filter(s => s.stockId === id)
+    .reduce((a,s) => a + Number(s.saleKg || 0), 0);
+
+  let loc = getLocalSales()
+    .filter(s => s.stockId === id)
+    .reduce((a,s) => a + Number(s.saleKg || 0), 0);
+
+  return opening + fb + loc;
+}
+
+function getRemainingByStockId(id){
+  const st = getStockById(id);
+  if(!st) return 0;
+
+  return Number(st.data.buyKg || 0) - getSoldKgByStock(id);
+}
+
+function renderGarlicDropdown(){
+  let sel = document.getElementById("garlicType");
+
+  sel.innerHTML = `<option value="">Select Garlic Type</option>`;
+
+  stocks.forEach(item=>{
+    let s = item.data;
+    let rem = getRemainingByStockId(item.id);
+
+    if(rem > 0.001){
+      sel.innerHTML += `
+        <option value="${item.id}" data-rate="${s.sellPrice}">
+          ${s.name} (₹${s.sellPrice}/kg) | Remaining ${rem.toFixed(3)} kg
+        </option>
+      `;
+    }
+  });
+}
+
+document.getElementById("garlicType").addEventListener("change",function(){
+  let op = this.options[this.selectedIndex];
+  document.getElementById("sellingRate").value = op.getAttribute("data-rate") || "";
+});
+
+function updateFinalAmount(){
+  document.getElementById("totalAmount").innerText = selectedSaleAmount.toFixed(2);
+  document.getElementById("todayExpense").innerText = selectedExpenseAmount.toFixed(2);
+  document.getElementById("finalAmount").innerText =
+    (selectedSaleAmount - selectedExpenseAmount).toFixed(2);
+}
+
+
+function getSelectedDateSales(){
+  let selectedDate = document.getElementById("selectedDate").value;
+  const combinedSales = [
+    ...firebaseSales.map(x=>({id:x.id,sale:x,source:"firebase"})),
+    ...getLocalSales().map(x=>({id:x.localId,sale:x,source:"local"}))
+  ];
+  return combinedSales.filter(item => getRecordDateKey(item.sale) === selectedDate);
+}
+
+function getSelectedDateExpenses(){
+  let selectedDate = document.getElementById("selectedDate").value;
+  const combinedExpenses = [
+    ...firebaseExpenses.map(x=>({id:x.id,exp:x,source:"firebase"})),
+    ...getLocalExpenses().map(x=>({id:x.localId,exp:x,source:"local"}))
+  ];
+  return combinedExpenses.filter(item => getRecordDateKey(item.exp) === selectedDate);
+}
+
+function renderDashboard(){
+  const selectedDate = document.getElementById("selectedDate").value || getTodayKey();
+  const sales = getSelectedDateSales();
+  const expenses = getSelectedDateExpenses();
+
+  let totalSale = 0;
+  let totalKg = 0;
+  let garlicMap = {};
+
+  sales.forEach(item=>{
+    const s = item.sale;
+    const kg = Number(s.saleKg || 0);
+    const amt = Number(s.amount || 0);
+    const name = s.garlicType || "Unknown";
+    totalSale += amt;
+    totalKg += kg;
+    if(!garlicMap[name]) garlicMap[name] = {kg:0, amount:0};
+    garlicMap[name].kg += kg;
+    garlicMap[name].amount += amt;
+  });
+
+  let totalExpense = expenses.reduce((sum,item)=>sum + Number(item.exp.amount || 0),0);
+  let net = totalSale - totalExpense;
+
+  let topName = "-";
+  let topKg = 0;
+  Object.keys(garlicMap).forEach(name=>{
+    if(garlicMap[name].kg > topKg){
+      topKg = garlicMap[name].kg;
+      topName = name;
+    }
+  });
+
+  let totalRemaining = 0;
+  stocks.forEach(item=>{
+    const rem = getRemainingByStockId(item.id);
+    totalRemaining += Math.max(0, rem);
+  });
+
+  document.getElementById("dashDate").innerText = selectedDate;
+  document.getElementById("dashSale").innerText = totalSale.toFixed(2);
+  document.getElementById("dashKg").innerText = totalKg.toFixed(3);
+  document.getElementById("dashExpense").innerText = totalExpense.toFixed(2);
+  document.getElementById("dashNet").innerText = net.toFixed(2);
+  document.getElementById("dashTop").innerText = topName;
+  document.getElementById("dashRemaining").innerText = totalRemaining.toFixed(3);
+
+  drawDayChart(garlicMap);
+}
+
+function drawDayChart(garlicMap){
+  const canvas = document.getElementById("dayChart");
+  if(!canvas) return;
+  const ctx = canvas.getContext("2d");
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 260;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const entries = Object.keys(garlicMap).map(name=>({name, ...garlicMap[name]}));
+  if(entries.length === 0){
+    ctx.fillStyle = "#555";
+    ctx.font = "16px Arial";
+    ctx.fillText("No sales data for selected date", 30, 50);
+    return;
+  }
+
+  const max = Math.max(...entries.map(e=>e.amount),1);
+  const padding = 45;
+  const chartW = canvas.width - padding*2;
+  const chartH = canvas.height - padding*2;
+  const gap = chartW / entries.length;
+  const barW = Math.max(22, gap*0.55);
+
+  ctx.fillStyle = "#123524";
+  ctx.font = "14px Arial";
+  ctx.fillText("Garlic wise sale amount", padding, 24);
+
+  entries.forEach((e,i)=>{
+    const h = (e.amount/max)*chartH;
+    const x = padding + i*gap + (gap-barW)/2;
+    const y = canvas.height - padding - h;
+
+    ctx.fillStyle = "#19a463";
+    ctx.fillRect(x,y,barW,h);
+
+    ctx.fillStyle = "#222";
+    ctx.font = "12px Arial";
+    ctx.save();
+    ctx.translate(x, canvas.height-18);
+    ctx.rotate(-0.35);
+    ctx.fillText(e.name,0,0);
+    ctx.restore();
+
+    ctx.fillStyle = "#333";
+    ctx.fillText("₹"+Math.round(e.amount), x-5, y-6);
+  });
+}
+
+function renderSales(){
+  let d = document.getElementById("selectedDate").value;
+  let t = document.getElementById("salesTable");
+
+  t.innerHTML = "";
+  selectedSaleAmount = 0;
+
+  let c = 1;
+
+  const allSales = [
+    ...firebaseSales.map(x=>({id:x.id,sale:x,source:"firebase"})),
+    ...getLocalSales().map(x=>({id:x.localId,sale:x,source:"local"}))
+  ];
+
+  allSales.forEach(item=>{
+    let s = item.sale;
+
+    if(getRecordDateKey(s) === d){
+      selectedSaleAmount += Number(s.amount || 0);
+
+      let st = item.source === "local" ? "Pending Sync" : "Synced";
+      let rc = item.source === "local" ? "pending" : "";
+
+      t.innerHTML += `
+        <tr class="${rc}">
+          <td>${c++}</td>
+          <td>${s.date || "-"}</td>
+          <td>${s.garlicType || "-"}</td>
+          <td>₹${s.finalRate || s.rateUsed || s.sellRate}/KG</td>
+          <td>${s.quantity || s.saleQty} ${s.unit || s.saleUnit}</td>
+          <td>₹${Number(s.amount || 0).toFixed(2)}</td>
+          <td>${st}</td>
+          <td>
+            <button class="deleteBtn" onclick="deleteSale('${item.id}','${item.source}')">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+  });
+
+  updateFinalAmount();
+  renderGarlicDropdown();
+}
+
+function renderExpenses(){
+  let d = document.getElementById("selectedDate").value;
+  let t = document.getElementById("expenseTable");
+
+  t.innerHTML = "";
+  selectedExpenseAmount = 0;
+
+  let c = 1;
+
+  const allExpenses = [
+    ...firebaseExpenses.map(x=>({id:x.id,exp:x,source:"firebase"})),
+    ...getLocalExpenses().map(x=>({id:x.localId,exp:x,source:"local"}))
+  ];
+
+  allExpenses.forEach(item=>{
+    let e = item.exp;
+
+    if(getRecordDateKey(e) === d){
+      selectedExpenseAmount += Number(e.amount || 0);
+
+      let st = item.source === "local" ? "Pending Sync" : "Synced";
+      let rc = item.source === "local" ? "pending" : "";
+
+      t.innerHTML += `
+        <tr class="${rc}">
+          <td>${c++}</td>
+          <td>${e.date || "-"}</td>
+          <td>${e.name}</td>
+          <td>₹${Number(e.amount || 0).toFixed(2)}</td>
+          <td>${st}</td>
+          <td>
+            <button class="deleteBtn" onclick="deleteExpense('${item.id}','${item.source}')">
+              Delete
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+  });
+
+  updateFinalAmount();
+}
+
+function renderAll(){
+  renderGarlicDropdown();
+  renderSales();
+  renderExpenses();
+  renderDashboard();
+}
+
+document.getElementById("selectedDate").addEventListener("change", renderAll);
+
+async function addSaleNow(showAlert=false){
+  let stockId = document.getElementById("garlicType").value;
+  let stockItem = getStockById(stockId);
+
+  if(!stockItem){
+    showAlert ? alert("Garlic type select pannunga") : speak("Garlic select aagala");
+    return false;
+  }
+
+  let stock = stockItem.data;
+  let stockRate = Number(document.getElementById("sellingRate").value);
+  let customRate = Number(document.getElementById("customRate").value);
+  let finalRate = customRate > 0 ? customRate : stockRate;
+  let qty = Number(document.getElementById("quantity").value);
+  let unit = document.getElementById("unit").value;
+
+  if(stockRate <= 0){
+    showAlert ? alert("Stock rate enter pannunga") : speak("Rate wrong");
+    return false;
+  }
+
+  if(finalRate <= 0){
+    showAlert ? alert("Custom selling rate wrong") : speak("Custom rate wrong");
+    return false;
+  }
+
+  if(qty <= 0){
+    showAlert ? alert("Enter Quantity") : speak("Quantity wrong");
+    return false;
+  }
+
+  let kg = unit === "gram" ? qty / 1000 : qty;
+  let rem = getRemainingByStockId(stockId);
+
+  if(rem <= 0.001){
+    showAlert ? alert("இந்த garlic stock முடிஞ்சிடுச்சு. Stock இல்லை.") : speak("Stock illai");
+    return false;
+  }
+
+  if(kg > rem){
+    showAlert ? alert("Stock illa. Remaining only " + rem.toFixed(3) + " kg") : speak("Stock not enough");
+    return false;
+  }
+
+  let amount = kg * finalRate;
+
+  const saleData = {
+    localId:"local_sale_" + Date.now(),
+    stockId,
+    garlicType:stock.name,
+    buyPrice:Number(stock.buyPrice),
+    standardRate:Number(stock.sellPrice),
+    stockRate:stockRate,
+    customRate:customRate > 0 ? customRate : "",
+    finalRate:finalRate,
+    quantity:qty,
+    unit,
+    saleKg:kg,
+    amount,
+    profit:amount - (kg * Number(stock.buyPrice)),
+    date:fullDateTime(),
+    dateKey:document.getElementById("selectedDate").value
+  };
+
+  if(navigator.onLine){
+    try{
+      await push(salesRef, saleData);
+      speak("Sale added");
+    }catch(e){
+      let l = getLocalSales();
+      l.push(saleData);
+      saveLocalSales(l);
+      speak("Offline save");
+    }
+  }else{
+    let l = getLocalSales();
+    l.push(saleData);
+    saveLocalSales(l);
+    speak("Offline sale added");
+  }
+
+  document.getElementById("quantity").value = "";
+  document.getElementById("customRate").value = "";
+  renderAll();
+
+  return true;
+}
+
+document.getElementById("addBtn").addEventListener("click",()=>addSaleNow(true));
+
+document.getElementById("addExpenseBtn").addEventListener("click",async()=>{
+  let name = document.getElementById("expenseName").value.trim();
+  let amount = Number(document.getElementById("expenseAmount").value);
+
+  if(name === "" || amount <= 0){
+    alert("Expense name and amount enter pannunga");
+    return;
+  }
+
+  const exp = {
+    localId:"local_expense_" + Date.now(),
+    name,
+    amount,
+    date:fullDateTime(),
+    dateKey:document.getElementById("selectedDate").value
+  };
+
+  if(navigator.onLine){
+    try{
+      await push(expenseRef, exp);
+      alert("Expense Added");
+    }catch(e){
+      let l = getLocalExpenses();
+      l.push(exp);
+      saveLocalExpenses(l);
+      alert("Internet problem. Expense phone-la save aagiduchu.");
+    }
+  }else{
+    let l = getLocalExpenses();
+    l.push(exp);
+    saveLocalExpenses(l);
+    alert("Offline Expense Added");
+  }
+
+  document.getElementById("expenseName").value = "";
+  document.getElementById("expenseAmount").value = "";
+
+  renderAll();
+});
+
+window.deleteSale = async function(id,source){
+  if(!confirm("Delete this sale?")) return;
+
+  if(source === "local"){
+    saveLocalSales(getLocalSales().filter(x=>x.localId !== id));
+  }else{
+    if(navigator.onLine){
+      await remove(ref(db,"poonduSales/" + id));
+    }else{
+      alert("Firebase sale delete panna internet venum.");
+    }
+  }
+
+  renderAll();
+};
+
+window.deleteExpense = async function(id,source){
+  if(!confirm("Delete this expense?")) return;
+
+  if(source === "local"){
+    saveLocalExpenses(getLocalExpenses().filter(x=>x.localId !== id));
+  }else{
+    if(navigator.onLine){
+      await remove(ref(db,"expenses/" + id));
+    }else{
+      alert("Firebase expense delete panna internet venum.");
+    }
+  }
+
+  renderAll();
+};
+
+async function syncPendingData(){
+  if(!navigator.onLine) return;
+
+  let ls = getLocalSales();
+
+  if(ls.length > 0){
+    for(let s of ls){
+      await push(salesRef, s);
+    }
+    saveLocalSales([]);
+  }
+
+  let le = getLocalExpenses();
+
+  if(le.length > 0){
+    for(let e of le){
+      await push(expenseRef, e);
+    }
+    saveLocalExpenses([]);
+  }
+
+  renderAll();
+}
+
+function normalizeText(text){
+  return String(text || "")
+    .toLowerCase()
+
+    // join values like 2kg / 500g correctly before generic replacements
+    .replace(/(\d+(?:\.\d+)?)\s*kg\b/g,"$1 kg")
+    .replace(/(\d+(?:\.\d+)?)\s*kilo\b/g,"$1 kg")
+    .replace(/(\d+(?:\.\d+)?)\s*கிலோ/g,"$1 kg")
+    .replace(/(\d+(?:\.\d+)?)\s*g\b/g,"$1 gram")
+    .replace(/(\d+(?:\.\d+)?)\s*gram\b/g,"$1 gram")
+    .replace(/(\d+(?:\.\d+)?)\s*கிராம்/g,"$1 gram")
+
+    .replace(/₹/g," ")
+    .replace(/rs/g," ")
+    .replace(/rupees/g," ")
+    .replace(/ரூபாய்/g," ")
+    .replace(/ரூ/g," ")
+
+    // common Tamil rate words
+    .replace(/நூறு/g," 100 ")
+    .replace(/ஒருநூறு/g," 100 ")
+    .replace(/இருநூறு/g," 200 ")
+    .replace(/முன்னூறு/g," 300 ")
+    .replace(/நானூறு/g," 400 ")
+    .replace(/ஐந்நூறு/g," 500 ")
+    .replace(/ஐநூறு/g," 500 ")
+
+    // units
+    .replace(/கிலோ/g," kg ")
+    .replace(/கிலோ/g," kg ")
+    .replace(/kilo/g," kg ")
+    .replace(/kilogram/g," kg ")
+    .replace(/kgs/g," kg ")
+    .replace(/\bkg\b/g," kg ")
+
+    .replace(/கிராம்/g," gram ")
+    .replace(/grams/g," gram ")
+    .replace(/\bgram\b/g," gram ")
+    .replace(/\bg\b/g," gram ")
+
+    // fraction words - store as grams later
+    .replace(/முக்கால்/g," threequarter ")
+    .replace(/mukkal/g," threequarter ")
+    .replace(/அரை/g," half ")
+    .replace(/arai/g," half ")
+    .replace(/half/g," half ")
+    .replace(/கால்/g," quarter ")
+    .replace(/kaal/g," quarter ")
+    .replace(/quarter/g," quarter ")
+
+    // Tamil / Tanglish / English numbers
+    .replace(/ஒன்று/g," 1 ")
+    .replace(/ஒன்னு/g," 1 ")
+    .replace(/ஒரு/g," 1 ")
+    .replace(/onnu/g," 1 ")
+    .replace(/one/g," 1 ")
+    .replace(/இரண்டு/g," 2 ")
+    .replace(/ரெண்டு/g," 2 ")
+    .replace(/rendu/g," 2 ")
+    .replace(/two/g," 2 ")
+    .replace(/மூன்று/g," 3 ")
+    .replace(/moonru/g," 3 ")
+    .replace(/three/g," 3 ")
+    .replace(/நான்கு/g," 4 ")
+    .replace(/நாலு/g," 4 ")
+    .replace(/naalu/g," 4 ")
+    .replace(/four/g," 4 ")
+    .replace(/ஐந்து/g," 5 ")
+    .replace(/anju/g," 5 ")
+    .replace(/five/g," 5 ")
+    .replace(/ஆறு/g," 6 ")
+    .replace(/aaru/g," 6 ")
+    .replace(/six/g," 6 ")
+    .replace(/ஏழு/g," 7 ")
+    .replace(/ezhu/g," 7 ")
+    .replace(/seven/g," 7 ")
+    .replace(/எட்டு/g," 8 ")
+    .replace(/ettu/g," 8 ")
+    .replace(/eight/g," 8 ")
+    .replace(/ஒன்பது/g," 9 ")
+    .replace(/onbadhu/g," 9 ")
+    .replace(/nine/g," 9 ")
+    .replace(/பத்து/g," 10 ")
+    .replace(/pathu/g," 10 ")
+    .replace(/ten/g," 10 ")
+
+    .replace(/[^\w\s.]/g," ")
+    .replace(/\s+/g," ")
+    .trim();
+}
+
+function parseVoiceByRate(text){
+  const clean = normalizeText(text);
+  const nums = clean.match(/\d+(?:\.\d+)?/g) || [];
+
+  if(nums.length < 1){
+    return {error:"Stock rate puriyala. Example: 100 1 kilo / 100 arai kilo / 100 2 kg 120"};
+  }
+
+  // First number = stock rate. This is used to select garlic stock.
+  const stockRate = Number(nums[0]);
+  let unit = clean.includes("gram") ? "gram" : "kg";
+  let quantity = 0;
+  let customRate = 0;
+
+  // Fraction voice:
+  // "100 arai kilo" => stockRate 100, quantity 500 gram, finalRate 100
+  // "100 arai kilo 120" => stockRate 100, quantity 500 gram, custom finalRate 120
+  if(clean.includes("threequarter")){
+    quantity = 750;
+    unit = "gram";
+    if(nums.length >= 2) customRate = Number(nums[1]);
+  }else if(clean.includes("half")){
+    quantity = 500;
+    unit = "gram";
+    if(nums.length >= 2) customRate = Number(nums[1]);
+  }else if(clean.includes("quarter")){
+    quantity = 250;
+    unit = "gram";
+    if(nums.length >= 2) customRate = Number(nums[1]);
+  }else if(nums.length >= 2){
+    // Normal voice:
+    // "100 2 kg" => stockRate 100, qty 2 kg
+    // "100 2 kg 120" => stockRate 100, qty 2 kg, custom finalRate 120
+    // "100 500 gram 120" => stockRate 100, qty 500 gram, custom finalRate 120
+    quantity = Number(nums[1]);
+
+    if(nums.length >= 3){
+      customRate = Number(nums[2]);
+    }
+
+    if(clean.includes("gram")){
+      unit = "gram";
+    }else if(clean.includes("kg")){
+      unit = "kg";
+    }else{
+      // no unit said: 50+ usually means grams; small number means kg
+      unit = quantity >= 50 ? "gram" : "kg";
+    }
+  }else{
+    return {error:"Quantity puriyala. Example: 100 1 kilo / 100 arai kilo / 100 2 kg 120"};
+  }
+
+  const finalRate = customRate > 0 ? customRate : stockRate;
+
+  if(stockRate <= 0 || finalRate <= 0 || quantity <= 0){
+    return {error:"Rate or quantity wrong"};
+  }
+
+  return {
+    rate:stockRate,
+    stockRate,
+    customRate,
+    finalRate,
+    quantity,
+    unit,
+    clean
+  };
+}
+
+function findStockByRate(rate){
+  const matched = stocks.filter(item =>
+    Number(item.data.sellPrice) === Number(rate) &&
+    getRemainingByStockId(item.id) > 0.001
+  );
+
+  if(matched.length === 0){
+    return {error:`₹${rate} rate-ku stock illa`};
+  }
+
+  matched.sort((a,b)=>getRemainingByStockId(b.id) - getRemainingByStockId(a.id));
+
+  return {
+    stock:matched[0],
+    warning:matched.length > 1 ? "Same rate multiple stock. Highest remaining selected." : ""
+  };
+}
+
+async function parseAndAddVoiceSale(text){
+  const parsed = parseVoiceByRate(text);
+
+  if(parsed.error){
+    document.getElementById("voiceText").innerText = parsed.error;
+    speak("Command wrong");
+    return;
+  }
+
+  const found = findStockByRate(parsed.rate);
+
+  if(found.error){
+    document.getElementById("voiceText").innerText = found.error;
+    speak("Stock not found");
+    return;
+  }
+
+  const st = found.stock;
+
+  document.getElementById("garlicType").value = st.id;
+  document.getElementById("sellingRate").value = parsed.stockRate;
+  document.getElementById("customRate").value = parsed.customRate > 0 ? parsed.customRate : "";
+  document.getElementById("quantity").value = parsed.quantity;
+  document.getElementById("unit").value = parsed.unit;
+
+  const kg = parsed.unit === "gram" ? parsed.quantity / 1000 : parsed.quantity;
+  const amount = kg * parsed.finalRate;
+  const customText = parsed.customRate > 0 ? ` | Custom ₹${parsed.customRate}/kg` : "";
+
+  document.getElementById("voiceText").innerText =
+    `Detected: Stock ₹${parsed.stockRate}/kg${customText} | ${parsed.quantity} ${parsed.unit} | ${st.data.name} | Amount ₹${amount.toFixed(2)}`;
+
+  await addSaleNow(false);
+}
+
+function speak(message){
+  if("speechSynthesis" in window){
+    window.speechSynthesis.cancel();
+    let u = new SpeechSynthesisUtterance(message);
+    u.lang = "en-IN";
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function startVoice(){
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    alert("இந்த browser voice recognition support pannala. Chrome use pannunga.");
+    return;
+  }
+
+  voiceRunning = true;
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "ta-IN";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  document.getElementById("voiceText").innerText = "Listening... Speak now";
+
+  recognition.onresult = async function(event){
+    let text = event.results[0][0].transcript;
+    document.getElementById("voiceText").innerText = "You said: " + text;
+
+    if(isAddingVoiceSale) return;
+
+    isAddingVoiceSale = true;
+    await parseAndAddVoiceSale(text);
+    isAddingVoiceSale = false;
+  };
+
+  recognition.onerror = function(event){
+    document.getElementById("voiceText").innerText = "Voice error: " + event.error;
+
+    if(event.error === "network"){
+      document.getElementById("voiceText").innerText =
+        "Voice error: network. Internet/Chrome microphone permission check pannunga.";
+    }
+  };
+
+  recognition.onend = function(){
+    if(voiceRunning){
+      setTimeout(()=>{
+        try{
+          recognition.start();
+          document.getElementById("voiceText").innerText = "Listening again... Next sale sollunga";
+        }catch(e){
+          console.log(e);
+        }
+      },800);
+    }
+  };
+
+  recognition.start();
+}
+
+document.getElementById("voiceBtn").addEventListener("click", startVoice);
+
+document.getElementById("stopVoiceBtn").addEventListener("click",()=>{
+  voiceRunning = false;
+
+  if(recognition){
+    recognition.stop();
+    document.getElementById("voiceText").innerText = "Voice stopped";
+  }
+});
+
+onValue(stockRef,snapshot=>{
+  stocks = [];
+
+  snapshot.forEach(child=>{
+    stocks.push({
+      id:child.key,
+      data:child.val()
+    });
+  });
+
+  renderAll();
+});
+
+onValue(salesRef,snapshot=>{
+  firebaseSales = [];
+
+  snapshot.forEach(child=>{
+    firebaseSales.push({
+      id:child.key,
+      ...child.val()
+    });
+  });
+
+  renderAll();
+});
+
+onValue(expenseRef,snapshot=>{
+  firebaseExpenses = [];
+
+  snapshot.forEach(child=>{
+    firebaseExpenses.push({
+      id:child.key,
+      ...child.val()
+    });
+  });
+
+  renderAll();
+});
+
+syncPendingData();
+</script>
+
+</body>
+</html>

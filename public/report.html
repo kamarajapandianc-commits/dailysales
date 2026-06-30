@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garlic Business Report</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:linear-gradient(135deg,#eef7f0,#edf3ff);
+  margin:0;
+  padding:20px;
+}
+
+.container{
+  max-width:1450px;
+  margin:auto;
+}
+
+.header{
+  background:#123524;
+  color:white;
+  padding:20px;
+  border-radius:18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  box-shadow:0 8px 22px rgba(0,0,0,0.15);
+}
+
+.header h1{
+  margin:0;
+  font-size:28px;
+}
+
+button{
+  background:#19a463;
+  color:white;
+  padding:11px 18px;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+  margin-top:20px;
+}
+
+.card{
+  background:white;
+  padding:18px;
+  border-radius:18px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.08);
+  border-left:6px solid #19a463;
+}
+
+.card h3{
+  margin:0;
+  color:#555;
+  font-size:15px;
+}
+
+.card p{
+  margin:10px 0 0;
+  font-size:25px;
+  font-weight:bold;
+  color:#123524;
+}
+
+.loss{
+  color:#d71920!important;
+}
+
+.section{
+  background:white;
+  margin-top:20px;
+  padding:20px;
+  border-radius:18px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.08);
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(420px,1fr));
+  gap:20px;
+}
+
+canvas{
+  width:100%;
+  height:310px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:15px;
+  overflow:hidden;
+  border-radius:12px;
+}
+
+th,td{
+  border:1px solid #e0e0e0;
+  padding:10px;
+  text-align:center;
+}
+
+th{
+  background:#123524;
+  color:white;
+}
+
+tr:nth-child(even){
+  background:#f8fbf8;
+}
+
+.fast{
+  background:#fff6cf!important;
+  font-weight:bold;
+}
+
+.badge{
+  display:inline-block;
+  padding:5px 10px;
+  border-radius:999px;
+  background:#e7f8ee;
+  color:#0b6b3a;
+  font-weight:bold;
+}
+
+.small{
+  font-size:13px;
+  color:#666;
+}
+
+@media print{
+  button{display:none}
+  body{background:white}
+  .header{box-shadow:none}
+}
+</style>
+<script src="auth.js"></script>
+<script>requireAdminLogin();</script>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+  <h1>🧄 Garlic Business Report</h1>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button onclick="window.print()">Print / PDF</button>
+    <button onclick="adminLogout()" style="background:#d71920">Logout</button>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <h3>Total Investment</h3>
+    <p>₹<span id="totalInvestment">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Total Sale Amount</h3>
+    <p>₹<span id="totalSales">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Profit Before Expense</h3>
+    <p id="profitBox">₹<span id="totalProfit">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Total Expense</h3>
+    <p>₹<span id="totalExpense">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Net Profit</h3>
+    <p id="netProfitBox">₹<span id="netProfit">0</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Fast Moving Garlic</h3>
+    <p id="fastGarlic">-</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="section">
+    <h2>Weekly Net Profit</h2>
+    <canvas id="weeklyChart"></canvas>
+  </div>
+
+  <div class="section">
+    <h2>Monthly Net Profit</h2>
+    <canvas id="monthlyChart"></canvas>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="section">
+    <h2>Garlic Sold Quantity</h2>
+    <canvas id="soldChart"></canvas>
+  </div>
+
+  <div class="section">
+    <h2>Garlic Profit</h2>
+    <canvas id="profitChart"></canvas>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Garlic Wise Report</h2>
+  <p class="small">Calculation garlicstore page logic மாதிரி: stock limit வரை மட்டும் sold/profit count ஆகும்.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Bought Date</th>
+        <th>Garlic Type</th>
+        <th>Investment</th>
+        <th>Bought Kg</th>
+        <th>Sold Kg</th>
+        <th>Remaining Kg</th>
+        <th>Sale Amount</th>
+        <th>Profit</th>
+      </tr>
+    </thead>
+    <tbody id="garlicTable"></tbody>
+  </table>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjZ_cyYYwwrznuCQxiAAcbhBvhl5mhh2s",
+  authDomain: "daily-sales-e0c59.firebaseapp.com",
+  databaseURL: "https://daily-sales-e0c59-default-rtdb.firebaseio.com",
+  projectId: "daily-sales-e0c59",
+  storageBucket: "daily-sales-e0c59.firebasestorage.app",
+  messagingSenderId: "484275456199",
+  appId: "1:484275456199:web:21ac66a3fb1b3edbad16e2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let stocks = [];
+let sales = [];
+let expenses = [];
+
+function money(n){
+  return Number(n || 0).toFixed(2);
+}
+
+function qty(n){
+  return Number(n || 0).toFixed(3);
+}
+
+function getDateKey(record){
+  if(record.dateKey) return record.dateKey;
+
+  if(record.date){
+    let first = String(record.date).split(",")[0].trim();
+
+    if(first.includes("/")){
+      let p = first.split("/");
+      let day = p[0].padStart(2,"0");
+      let month = p[1].padStart(2,"0");
+      let year = p[2];
+      return `${year}-${month}-${day}`;
+    }
+
+    if(first.includes("-")){
+      return first;
+    }
+  }
+
+  return "";
+}
+
+function getSalesForStock(stockId, garlicName){
+  return sales.filter(s=>{
+    if(s.stockId){
+      return s.stockId === stockId;
+    }
+
+    return String(s.garlicType || "").toLowerCase() ===
+           String(garlicName || "").toLowerCase();
+  });
+}
+
+function calculateStockResult(stock){
+  let id = stock.id;
+  let d = stock.data;
+
+  let buyKg = Number(d.buyKg || 0);
+  let buyPrice = Number(d.buyPrice || 0);
+  let sellPrice = Number(d.sellPrice || 0);
+
+  let investment = buyKg * buyPrice;
+
+  let openingSoldKg = Number(d.openingSoldKg || 0);
+  let openingSoldAmount = Number(d.openingSoldAmount || 0);
+  let openingProfit = Number(d.openingProfit || 0);
+
+  let availableForDailySale = Math.max(0, buyKg - openingSoldKg);
+
+  let relatedSales = getSalesForStock(id, d.name);
+
+  let dailySoldKg = 0;
+  let dailySoldAmount = 0;
+  let dailyProfit = 0;
+
+  for(let sale of relatedSales){
+    let saleKg = Number(sale.saleKg || 0);
+
+    if(saleKg <= 0) continue;
+
+    let availableKg = availableForDailySale - dailySoldKg;
+
+    if(availableKg <= 0){
+      break;
+    }
+
+    let usedKg = Math.min(saleKg, availableKg);
+    let ratio = usedKg / saleKg;
+
+    let amount = Number(sale.amount || 0);
+    let profit = Number(sale.profit || 0);
+
+    if(!sale.profit && sale.buyPrice){
+      profit = amount - (saleKg * Number(sale.buyPrice || 0));
+    }
+
+    dailySoldKg += usedKg;
+    dailySoldAmount += amount * ratio;
+    dailyProfit += profit * ratio;
+  }
+
+  let totalSoldKg = Math.min(buyKg, openingSoldKg + dailySoldKg);
+  let remainingKg = Math.max(0, buyKg - totalSoldKg);
+  let saleAmount = openingSoldAmount + dailySoldAmount;
+
+  // FIX: Profit should match garlicstore summary logic.
+  // Profit Before Expense = Total Sold Amount - Total Bought Amount.
+  // Old Firebase entries are not changed; only display calculation is updated.
+  let profit = saleAmount - investment;
+
+  return {
+    id,
+    date: d.date || "-",
+    name:d.name || "-",
+    buyKg,
+    buyPrice,
+    sellPrice,
+    investment,
+    soldKg:totalSoldKg,
+    remainingKg,
+    saleAmount,
+    profit
+  };
+}
+
+function calculateExpenseTotal(){
+  return expenses.reduce((sum,e)=>sum + Number(e.amount || 0),0);
+}
+
+function expenseByDate(dateKey){
+  return expenses
+    .filter(e=>getDateKey(e) === dateKey)
+    .reduce((sum,e)=>sum + Number(e.amount || 0),0);
+}
+
+function saleProfitByDate(dateKey){
+  let total = 0;
+
+  stocks.forEach(stock=>{
+    let result = calculateDailyStockProfitForDate(stock, dateKey);
+    total += result;
+  });
+
+  return total;
+}
+
+function calculateDailyStockProfitForDate(stock, dateKey){
+  let d = stock.data;
+  let buyKg = Number(d.buyKg || 0);
+  let openingSoldKg = Number(d.openingSoldKg || 0);
+  let availableForDailySale = Math.max(0, buyKg - openingSoldKg);
+
+  let previousSold = 0;
+  let profitForDate = 0;
+
+  let relatedSales = getSalesForStock(stock.id, d.name)
+    .sort((a,b)=>String(getDateKey(a)).localeCompare(String(getDateKey(b))));
+
+  for(let sale of relatedSales){
+    let saleKg = Number(sale.saleKg || 0);
+    if(saleKg <= 0) continue;
+
+    let available = availableForDailySale - previousSold;
+    if(available <= 0) break;
+
+    let usedKg = Math.min(saleKg, available);
+    let ratio = usedKg / saleKg;
+
+    let saleProfit = Number(sale.profit || 0);
+
+    if(!sale.profit && sale.buyPrice){
+      saleProfit = Number(sale.amount || 0) - (saleKg * Number(sale.buyPrice || 0));
+    }
+
+    if(getDateKey(sale) === dateKey){
+      profitForDate += saleProfit * ratio;
+    }
+
+    previousSold += usedKg;
+  }
+
+  return profitForDate;
+}
+
+function drawBarChart(canvasId, labels, values, title){
+  let canvas = document.getElementById(canvasId);
+  let ctx = canvas.getContext("2d");
+
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 310;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  let max = Math.max(...values.map(v=>Math.abs(v)),1);
+  let padding = 48;
+  let chartWidth = canvas.width - padding * 2;
+  let chartHeight = canvas.height - padding * 2;
+  let barGap = chartWidth / values.length;
+  let barWidth = Math.max(18, barGap * 0.55);
+
+  ctx.font = "13px Arial";
+  ctx.fillStyle = "#123524";
+  ctx.fillText(title, padding, 22);
+
+  values.forEach((value,i)=>{
+    let x = padding + i * barGap + (barGap - barWidth)/2;
+    let h = (Math.abs(value)/max) * chartHeight;
+    let y = canvas.height - padding - h;
+
+    ctx.fillStyle = value >= 0 ? "#19a463" : "#d71920";
+    ctx.fillRect(x,y,barWidth,h);
+
+    ctx.fillStyle = "#333";
+    ctx.save();
+    ctx.translate(x, canvas.height - 18);
+    ctx.rotate(-0.4);
+    ctx.fillText(labels[i],0,0);
+    ctx.restore();
+  });
+}
+
+function drawLineChart(canvasId, labels, values, title){
+  let canvas = document.getElementById(canvasId);
+  let ctx = canvas.getContext("2d");
+
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 310;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  let max = Math.max(...values.map(v=>Math.abs(v)),1);
+  let padding = 50;
+  let chartWidth = canvas.width - padding * 2;
+  let chartHeight = canvas.height - padding * 2;
+
+  ctx.font = "13px Arial";
+  ctx.fillStyle = "#123524";
+  ctx.fillText(title, padding, 22);
+
+  ctx.strokeStyle = "#19a463";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+
+  values.forEach((value,i)=>{
+    let x = padding + i * (chartWidth / (values.length - 1 || 1));
+    let y = canvas.height - padding - ((value + max) / (max * 2)) * chartHeight;
+
+    if(i === 0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  });
+
+  ctx.stroke();
+
+  values.forEach((value,i)=>{
+    let x = padding + i * (chartWidth / (values.length - 1 || 1));
+    let y = canvas.height - padding - ((value + max) / (max * 2)) * chartHeight;
+
+    ctx.fillStyle = value >= 0 ? "#19a463" : "#d71920";
+    ctx.beginPath();
+    ctx.arc(x,y,5,0,Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "#333";
+    ctx.fillText(labels[i], x-18, canvas.height-18);
+  });
+}
+
+function calculateReport(){
+  let stockResults = stocks.map(calculateStockResult);
+
+  let totalInvestment = stockResults.reduce((s,x)=>s+x.investment,0);
+  let totalSales = stockResults.reduce((s,x)=>s+x.saleAmount,0);
+
+  // FIX: same as garlicstore page.
+  // Do not use old saved sale.profit/openingProfit values here.
+  let totalProfit = totalSales - totalInvestment;
+
+  let totalExpense = calculateExpenseTotal();
+  let netProfit = totalProfit - totalExpense;
+
+  document.getElementById("totalInvestment").innerText = money(totalInvestment);
+  document.getElementById("totalSales").innerText = money(totalSales);
+  document.getElementById("totalProfit").innerText = money(totalProfit);
+  document.getElementById("totalExpense").innerText = money(totalExpense);
+  document.getElementById("netProfit").innerText = money(netProfit);
+
+  document.getElementById("profitBox").className = totalProfit >= 0 ? "" : "loss";
+  document.getElementById("netProfitBox").className = netProfit >= 0 ? "" : "loss";
+
+  let sorted = [...stockResults].sort((a,b)=>b.soldKg-a.soldKg);
+  document.getElementById("fastGarlic").innerText = sorted.length && sorted[0].soldKg > 0 ? sorted[0].name : "-";
+
+  let tbody = document.getElementById("garlicTable");
+  tbody.innerHTML = "";
+
+  sorted.forEach((g,i)=>{
+    tbody.innerHTML += `
+      <tr class="${i===0 && g.soldKg > 0 ? 'fast' : ''}">
+        <td>${g.date || "-"}</td>
+        <td>${g.name}</td>
+        <td>₹${money(g.investment)}</td>
+        <td>${qty(g.buyKg)} Kg</td>
+        <td>${qty(g.soldKg)} Kg</td>
+        <td>${qty(g.remainingKg)} Kg</td>
+        <td>₹${money(g.saleAmount)}</td>
+        <td class="${g.profit >= 0 ? 'profit' : 'loss'}">₹${money(g.profit)}</td>
+      </tr>
+    `;
+  });
+
+  drawGarlicCharts(stockResults);
+  drawWeeklyChart();
+  drawMonthlyChart();
+}
+
+function drawGarlicCharts(list){
+  let usable = list.filter(x=>x.buyKg > 0);
+
+  let labels = usable.map(x=>x.name);
+  let soldValues = usable.map(x=>x.soldKg);
+  let profitValues = usable.map(x=>x.profit);
+
+  if(labels.length === 0){
+    labels = ["No Data"];
+    soldValues = [0];
+    profitValues = [0];
+  }
+
+  drawBarChart("soldChart", labels, soldValues, "Sold quantity by garlic type");
+  drawBarChart("profitChart", labels, profitValues, "Profit by garlic type");
+}
+
+function drawWeeklyChart(){
+  let labels = [];
+  let values = [];
+
+  for(let i=6;i>=0;i--){
+    let d = new Date();
+    d.setDate(d.getDate()-i);
+
+    let key = d.toISOString().split("T")[0];
+    let label = d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"});
+
+    let profit = saleProfitByDate(key);
+    let exp = expenseByDate(key);
+
+    labels.push(label);
+    values.push(profit-exp);
+  }
+
+  drawLineChart("weeklyChart", labels, values, "Last 7 days net profit");
+}
+
+function drawMonthlyChart(){
+  let labels = [];
+  let values = [];
+  let year = new Date().getFullYear();
+
+  for(let m=0;m<12;m++){
+    let month = String(m+1).padStart(2,"0");
+    let label = new Date(year,m,1).toLocaleString("en-IN",{month:"short"});
+
+    let profit = 0;
+
+    for(let day=1;day<=31;day++){
+      let key = `${year}-${month}-${String(day).padStart(2,"0")}`;
+      profit += saleProfitByDate(key);
+    }
+
+    let exp = expenses
+      .filter(e=>getDateKey(e).startsWith(`${year}-${month}`))
+      .reduce((sum,e)=>sum+Number(e.amount||0),0);
+
+    labels.push(label);
+    values.push(profit-exp);
+  }
+
+  drawLineChart("monthlyChart", labels, values, "Monthly net profit");
+}
+
+onValue(ref(db,"garlicStocks"), snapshot=>{
+  stocks = [];
+  snapshot.forEach(child=>{
+    stocks.push({
+      id:child.key,
+      data:child.val()
+    });
+  });
+  calculateReport();
+});
+
+onValue(ref(db,"poonduSales"), snapshot=>{
+  sales = [];
+  snapshot.forEach(child=>{
+    sales.push({
+      id:child.key,
+      ...child.val()
+    });
+  });
+  calculateReport();
+});
+
+onValue(ref(db,"expenses"), snapshot=>{
+  expenses = [];
+  snapshot.forEach(child=>{
+    expenses.push({
+      id:child.key,
+      ...child.val()
+    });
+  });
+  calculateReport();
+});
+</script>
+
+</body>
+</html>

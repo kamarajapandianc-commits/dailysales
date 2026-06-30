@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garlic Store Management System</title>
+
+<style>
+body{
+    font-family: Arial;
+    background:#f4f4f4;
+    padding:20px;
+    margin:0;
+}
+.container{
+    max-width:1500px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+}
+h1{text-align:center;}
+.input-section{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;
+    margin-bottom:20px;
+}
+input{
+    padding:10px;
+    border:1px solid #ccc;
+    border-radius:8px;
+}
+button{
+    padding:10px;
+    background:green;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+button:hover{background:darkgreen;}
+.print-btn{background:blue;}
+.delete-btn{background:red;}
+.edit-btn{background:orange;}
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+table th, td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+th{
+    background:green;
+    color:white;
+}
+.summary{
+    margin-top:20px;
+    background:#f0fff0;
+    padding:15px;
+    border-radius:10px;
+}
+.profit{
+    color:green;
+    font-weight:bold;
+}
+.loss{
+    color:red;
+    font-weight:bold;
+}
+@media print{
+    button,
+    .input-section{
+        display:none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧄 Garlic Store Management System</h1>
+
+<div class="input-section">
+    <input type="date" id="date">
+    <input type="text" id="name" placeholder="Garlic Type">
+
+    <input type="number" id="buyKg" placeholder="Bought Kg">
+    <input type="number" id="buyPrice" placeholder="Buy Price Per Kg">
+
+    <input type="number" id="remainingKg" placeholder="Remaining Kg">
+
+    <input type="number" id="sellPrice" placeholder="Sell Price Per Kg">
+
+    <button id="addBtn">Add Garlic</button>
+</div>
+
+<table>
+<thead>
+<tr>
+    <th>Date</th>
+    <th>Garlic Type</th>
+    <th>Bought Kg</th>
+    <th>Buy Price/Kg</th>
+    <th>Bought Amount</th>
+    <th>Remaining Kg</th>
+    <th>Sold Kg</th>
+    <th>Sell Price/Kg</th>
+    <th>Sold Amount</th>
+    <th>Profit/Loss</th>
+    <th>Actions</th>
+</tr>
+</thead>
+<tbody id="tb"></tbody>
+</table>
+
+<br>
+
+<div class="input-section">
+    <input type="number" id="expense" placeholder="Total Expense">
+    <button onclick="finalCalc()">Calculate Final Profit/Loss</button>
+    <button class="print-btn" onclick="window.print()">Download PDF</button>
+</div>
+
+<div class="summary">
+    <h2>Final Summary</h2>
+
+    <p id="tbuykg">Total Bought Kg : 0 Kg</p>
+    <p id="tbuyamt">Total Bought Amount : ₹0</p>
+    <p id="tremain">Remaining Stock : 0 Kg</p>
+    <p id="tsellkg">Total Sold Kg : 0 Kg</p>
+    <p id="tsellamt">Total Sold Amount : ₹0</p>
+    <p id="tbprofit">Profit Before Expense : ₹0</p>
+    <p id="texp">Expense : ₹0</p>
+    <p id="tfinal">Final Profit/Loss : ₹0</p>
+</div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+    getDatabase,
+    ref,
+    push,
+    onValue,
+    remove,
+    update
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjZ_cyYYwwrznuCQxiAAcbhBvhl5mhh2s",
+  authDomain: "daily-sales-e0c59.firebaseapp.com",
+  databaseURL: "https://daily-sales-e0c59-default-rtdb.firebaseio.com",
+  projectId: "daily-sales-e0c59",
+  storageBucket: "daily-sales-e0c59.firebasestorage.app",
+  messagingSenderId: "484275456199",
+  appId: "1:484275456199:web:21ac66a3fb1b3edbad16e2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const stockRef = ref(db, "garlicStocks");
+const salesRef = ref(db, "poonduSales");
+
+let data = [];
+let sales = [];
+let editId = null;
+
+let temp = {
+    totalBuyKg: 0,
+    totalBuyAmt: 0,
+    totalRemaining: 0,
+    totalSellKg: 0,
+    totalSellAmt: 0,
+    totalProfit: 0
+};
+
+document.getElementById("date").valueAsDate = new Date();
+document.getElementById("addBtn").addEventListener("click", addItem);
+
+function addItem(){
+    let date = document.getElementById("date").value;
+    let name = document.getElementById("name").value.trim();
+
+    let buyKg = parseFloat(document.getElementById("buyKg").value);
+    let buyPrice = parseFloat(document.getElementById("buyPrice").value);
+    let remainingKg = parseFloat(document.getElementById("remainingKg").value);
+    let sellPrice = parseFloat(document.getElementById("sellPrice").value);
+
+    if(!date || !name || isNaN(buyKg) || isNaN(buyPrice) || isNaN(remainingKg) || isNaN(sellPrice)){
+        alert("Fill all fields");
+        return;
+    }
+
+    if(remainingKg > buyKg){
+        alert("Remaining Kg cannot be greater than Bought Kg");
+        return;
+    }
+
+    let openingSoldKg = buyKg - remainingKg;
+    let boughtAmount = buyKg * buyPrice;
+    let openingSoldAmount = openingSoldKg * sellPrice;
+    let openingProfit = openingSoldAmount - (openingSoldKg * buyPrice);
+
+    let stockData = {
+        date,
+        name,
+        buyKg,
+        buyPrice,
+        boughtAmount,
+        openingRemainingKg: remainingKg,
+        openingSoldKg,
+        sellPrice,
+        openingSoldAmount,
+        openingProfit
+    };
+
+    if(editId){
+        update(ref(db, "garlicStocks/" + editId), stockData);
+        editId = null;
+        document.getElementById("addBtn").innerText = "Add Garlic";
+    }else{
+        push(stockRef, stockData);
+    }
+
+    document.getElementById("name").value = "";
+    document.getElementById("buyKg").value = "";
+    document.getElementById("buyPrice").value = "";
+    document.getElementById("remainingKg").value = "";
+    document.getElementById("sellPrice").value = "";
+}
+
+function getSalesForStock(stockId, garlicName){
+    return sales.filter(s => {
+        return s.stockId === stockId ||
+               String(s.garlicType || "").toLowerCase() === String(garlicName || "").toLowerCase();
+    });
+}
+
+function getDailySoldKg(stockId, garlicName){
+    return getSalesForStock(stockId, garlicName)
+        .reduce((sum, s) => sum + Number(s.saleKg || 0), 0);
+}
+
+function getDailySoldAmount(stockId, garlicName){
+    return getSalesForStock(stockId, garlicName)
+        .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+}
+
+function getDailyProfit(stockId, garlicName){
+    return getSalesForStock(stockId, garlicName)
+        .reduce((sum, s) => sum + Number(s.profit || 0), 0);
+}
+
+function render(){
+    let tb = document.getElementById("tb");
+    tb.innerHTML = "";
+
+    let totalBuyKg = 0;
+    let totalBuyAmt = 0;
+    let totalRemaining = 0;
+    let totalSellKg = 0;
+    let totalSellAmt = 0;
+    let totalProfit = 0;
+
+    data.forEach((item) => {
+        let id = item.id;
+        let d = item.data;
+
+        let buyKg = Number(d.buyKg || 0);
+        let buyPrice = Number(d.buyPrice || 0);
+        let sellPrice = Number(d.sellPrice || 0);
+
+        let boughtAmount = buyKg * buyPrice;
+
+        let openingSoldKg = Number(d.openingSoldKg || 0);
+        let openingSoldAmount = Number(d.openingSoldAmount || 0);
+        let openingProfit = Number(d.openingProfit || 0);
+
+        let dailySoldKg = getDailySoldKg(id, d.name);
+        let dailySoldAmount = getDailySoldAmount(id, d.name);
+        let dailyProfit = getDailyProfit(id, d.name);
+
+        let totalSoldKgForItem = openingSoldKg + dailySoldKg;
+        let totalSoldAmountForItem = openingSoldAmount + dailySoldAmount;
+
+        let actualRemaining = buyKg - totalSoldKgForItem;
+        let remainingKg = Math.max(0, actualRemaining);
+
+        let displaySoldKg = Math.min(buyKg, totalSoldKgForItem);
+        let profit = openingProfit + dailyProfit;
+
+        totalBuyKg += buyKg;
+        totalBuyAmt += boughtAmount;
+        totalRemaining += remainingKg;
+        totalSellKg += displaySoldKg;
+        totalSellAmt += totalSoldAmountForItem;
+        totalProfit += profit;
+
+        let row = tb.insertRow();
+
+        row.innerHTML = `
+            <td>${d.date || "-"}</td>
+            <td>${d.name || "-"}</td>
+
+            <td>${buyKg.toFixed(3)}</td>
+            <td>₹${buyPrice.toFixed(2)}</td>
+            <td>₹${boughtAmount.toFixed(2)}</td>
+
+            <td>${remainingKg.toFixed(3)}</td>
+
+            <td>${displaySoldKg.toFixed(3)}</td>
+            <td>₹${sellPrice.toFixed(2)}</td>
+            <td>₹${totalSoldAmountForItem.toFixed(2)}</td>
+
+            <td class="${profit >= 0 ? 'profit' : 'loss'}">
+                ₹${profit.toFixed(2)}
+            </td>
+
+            <td>
+                <button class="edit-btn" onclick="editItem('${id}')">Edit</button>
+                <button class="delete-btn" onclick="del('${id}')">Delete</button>
+            </td>
+        `;
+    });
+
+    temp = {
+        totalBuyKg,
+        totalBuyAmt,
+        totalRemaining,
+        totalSellKg,
+        totalSellAmt,
+        totalProfit
+    };
+
+    document.getElementById("tbuykg").innerText =
+        "Total Bought Kg : " + totalBuyKg.toFixed(3) + " Kg";
+
+    document.getElementById("tbuyamt").innerText =
+        "Total Bought Amount : ₹" + totalBuyAmt.toFixed(2);
+
+    document.getElementById("tremain").innerText =
+        "Remaining Stock : " + totalRemaining.toFixed(3) + " Kg";
+
+    document.getElementById("tsellkg").innerText =
+        "Total Sold Kg : " + totalSellKg.toFixed(3) + " Kg";
+
+    document.getElementById("tsellamt").innerText =
+        "Total Sold Amount : ₹" + totalSellAmt.toFixed(2);
+
+    document.getElementById("tbprofit").innerText =
+        "Profit Before Expense : ₹" + totalProfit.toFixed(2);
+
+    finalCalc();
+}
+
+window.finalCalc = function(){
+    let exp = parseFloat(document.getElementById("expense").value) || 0;
+
+    let finalProfit = temp.totalProfit - exp;
+
+    document.getElementById("texp").innerText =
+        "Expense : ₹" + exp.toFixed(2);
+
+    document.getElementById("tfinal").innerText =
+        "Final Profit/Loss : ₹" + finalProfit.toFixed(2);
+
+    document.getElementById("tfinal").className =
+        finalProfit >= 0 ? "profit" : "loss";
+};
+
+window.del = function(id){
+    let d = data.find(item => item.id === id);
+    if(!d) return;
+
+    let relatedSales = getSalesForStock(id, d.data.name);
+
+    if(relatedSales.length > 0){
+        alert("This garlic has sales. First delete related sales from index.html.");
+        return;
+    }
+
+    if(confirm("Delete this garlic stock?")){
+        remove(ref(db, "garlicStocks/" + id));
+    }
+};
+
+window.editItem = function(id){
+    let item = data.find(d => d.id === id);
+    if(!item) return;
+
+    let relatedSales = getSalesForStock(id, item.data.name);
+
+    if(relatedSales.length > 0){
+        alert("This garlic has sales. Delete sales first before edit.");
+        return;
+    }
+
+    let d = item.data;
+
+    document.getElementById("date").value = d.date || "";
+    document.getElementById("name").value = d.name || "";
+    document.getElementById("buyKg").value = d.buyKg || "";
+    document.getElementById("buyPrice").value = d.buyPrice || "";
+    document.getElementById("remainingKg").value = d.openingRemainingKg || "";
+    document.getElementById("sellPrice").value = d.sellPrice || "";
+
+    editId = id;
+    document.getElementById("addBtn").innerText = "Update Garlic";
+};
+
+onValue(stockRef, (snapshot) => {
+    data = [];
+
+    snapshot.forEach((child) => {
+        data.push({
+            id: child.key,
+            data: child.val()
+        });
+    });
+
+    render();
+});
+
+onValue(salesRef, (snapshot) => {
+    sales = [];
+
+    snapshot.forEach((child) => {
+        sales.push({
+            id: child.key,
+            ...child.val()
+        });
+    });
+
+    render();
+});
+</script>
+
+</body>
+</html>

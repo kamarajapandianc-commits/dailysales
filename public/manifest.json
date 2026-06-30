@@ -1,0 +1,8 @@
+{
+  "name": "Velava Poondu Sales",
+  "short_name": "Poondu Sales",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#008000"
+}

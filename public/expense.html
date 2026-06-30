@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Velava Poondu - Expense Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  background:linear-gradient(135deg,#eef7f0,#edf3ff);
+  color:#123524;
+  padding:16px
+}
+.wrap{max-width:1250px;margin:auto}
+.header{
+  background:#123524;
+  color:white;
+  padding:18px;
+  border-radius:18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  box-shadow:0 8px 22px rgba(0,0,0,.16)
+}
+.header h1{margin:0;font-size:26px}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav a,.nav button{
+  background:#19a463;
+  color:white;
+  text-decoration:none;
+  border:none;
+  padding:10px 14px;
+  border-radius:12px;
+  font-weight:bold;
+  cursor:pointer
+}
+.nav .logout{background:#d71920}
+.note{
+  background:#fff7d6;
+  padding:12px;
+  border-radius:14px;
+  margin:14px 0;
+  font-weight:bold;
+  color:#5c4700
+}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(185px,1fr));
+  gap:14px;
+  margin:16px 0
+}
+.card{
+  background:white;
+  border-radius:18px;
+  padding:16px;
+  box-shadow:0 6px 18px rgba(0,0,0,.08);
+  border-left:6px solid #19a463
+}
+.card h3{margin:0;color:#666;font-size:14px}
+.card p{margin:10px 0 0;font-size:24px;font-weight:bold}
+.danger{border-left-color:#d71920}
+.danger p{color:#d71920}
+.blue{border-left-color:#0b5ed7}
+.blue p{color:#0b5ed7}
+.purple{border-left-color:#7b2cbf}
+.purple p{color:#7b2cbf}
+.section{
+  background:white;
+  border-radius:18px;
+  padding:18px;
+  margin-top:16px;
+  box-shadow:0 6px 18px rgba(0,0,0,.08)
+}
+.section h2{margin:0 0 12px}
+.controls{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:10px;
+  margin:10px 0
+}
+input,select,button{
+  padding:11px;
+  border:1px solid #ccc;
+  border-radius:10px;
+  font-size:15px
+}
+button{
+  background:#19a463;
+  color:white;
+  border:none;
+  font-weight:bold;
+  cursor:pointer
+}
+.print{background:#0b5ed7}
+.refresh{background:#7b2cbf}
+.salary{background:#e67e22}
+.rent{background:#34495e}
+.tableWrap{overflow-x:auto}
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:12px;
+  min-width:850px
+}
+th,td{
+  border:1px solid #e2e2e2;
+  padding:10px;
+  text-align:center
+}
+th{background:#123524;color:white}
+tr:nth-child(even){background:#f8fbf8}
+.auto{background:#e8fff1!important}
+.manual{background:#fffdf0!important}
+.small{font-size:13px;color:#666}
+.pill{
+  display:inline-block;
+  padding:5px 10px;
+  border-radius:999px;
+  font-weight:bold
+}
+.pill.autoP{background:#d8ffe5;color:#096b35}
+.pill.manualP{background:#fff1c2;color:#735400}
+canvas{width:100%;height:280px}
+@media print{
+  .nav,.controls,.note,button{display:none}
+  body{background:white}
+  .header{box-shadow:none}
+  .section,.card{box-shadow:none}
+}
+</style>
+</head>
+
+<body>
+
+<script src="auth.js"></script>
+
+<div class="wrap">
+
+  <div class="header">
+    <h1>💰 Expense Dashboard</h1>
+    <div class="nav">
+      <a href="index.html">Daily Sales</a>
+      <a href="garlicstore.html">Garlic Stock</a>
+      <a href="report.html">Report</a>
+      <a href="dailyreport.html">Daily Report</a>
+      <button class="logout" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </div>
+
+  <div class="note">
+    Auto add cancel pannirukken. Salary/Rent button click pannina mattum expense-la add aagum. Daily Sales-la add pannura expenses same expense page-la date-wise show aagum.
+  </div>
+
+  <div class="cards">
+    <div class="card"><h3>Today Daily Sales Expense</h3><p>₹<span id="todayDailyExpense">0</span></p></div>
+    <div class="card blue"><h3>Today Weekly Expense</h3><p>₹<span id="todayWeeklyExpense">0</span></p></div>
+    <div class="card purple"><h3>Today Monthly Expense</h3><p>₹<span id="todayMonthlyExpense">0</span></p></div>
+    <div class="card"><h3>This Week Total</h3><p>₹<span id="weekExpense">0</span></p></div>
+    <div class="card"><h3>This Month Total</h3><p>₹<span id="monthExpense">0</span></p></div>
+    <div class="card danger"><h3>Total Expense Till Today</h3><p>₹<span id="totalExpense">0</span></p></div>
+  </div>
+
+  <div class="section">
+    <h2>Add Salary / Rent</h2>
+    <div class="controls">
+      <input type="date" id="selectedDate">
+      <button class="salary" onclick="addWeeklySalary()">Add Weekly Salary ₹4,200</button>
+      <button class="rent" onclick="addMonthlyRent()">Add Monthly Rent ₹18,000</button>
+      <button class="print" onclick="window.print()">Print Expense Report</button>
+    </div>
+    <p class="small">
+      Salary = ₹700 × 6 days = ₹4,200. Same week salary duplicate aagathu. Same month rent duplicate aagathu.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>Expense Graph - Last 14 Days</h2>
+    <canvas id="expenseChart"></canvas>
+  </div>
+
+  <div class="section">
+    <h2>Daily Sales Expense Dashboard</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Total Daily Sales Expense</th>
+          </tr>
+        </thead>
+        <tbody id="dailyExpenseTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Weekly Added Expense Dashboard</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Week Start</th>
+            <th>Total Weekly Expense</th>
+          </tr>
+        </thead>
+        <tbody id="weeklyExpenseTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Monthly Added Expense Dashboard</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th>Total Monthly Expense</th>
+          </tr>
+        </thead>
+        <tbody id="monthlyExpenseTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Date-wise Expense Summary</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Daily Sales Expense</th>
+            <th>Weekly Salary Expense</th>
+            <th>Monthly Rent Expense</th>
+            <th>Total Expense</th>
+          </tr>
+        </thead>
+        <tbody id="dateWiseExpenseTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>All Expenses</h2>
+    <div class="tableWrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Expense Name</th>
+            <th>Amount</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="expenseTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDjZ_cyYYwwrznuCQxiAAcbhBvhl5mhh2s",
+  authDomain: "daily-sales-e0c59.firebaseapp.com",
+  databaseURL: "https://daily-sales-e0c59-default-rtdb.firebaseio.com",
+  projectId: "daily-sales-e0c59",
+  storageBucket: "daily-sales-e0c59.firebasestorage.app",
+  messagingSenderId: "484275456199",
+  appId: "1:484275456199:web:21ac66a3fb1b3edbad16e2"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const expenseRef = ref(db,"expenses");
+
+const RENT_AMOUNT = 18000;
+const DAILY_SALARY = 700;
+const SALARY_DAYS = 6;
+const WEEKLY_SALARY = DAILY_SALARY * SALARY_DAYS;
+
+let expenses = [];
+
+document.getElementById("selectedDate").value = todayKey();
+
+function todayKey(){
+  return new Date().toISOString().split("T")[0];
+}
+
+function money(n){
+  return Number(n || 0).toFixed(2);
+}
+
+function isPastOrToday(dateKey){
+  return dateKey && dateKey <= todayKey();
+}
+
+function convertOldDateToKey(text){
+  if(!text) return "";
+
+  let first = String(text).split(",")[0].trim();
+
+  if(first.includes("/")){
+    let p = first.split("/");
+    return `${p[2]}-${p[1].padStart(2,"0")}-${p[0].padStart(2,"0")}`;
+  }
+
+  if(first.includes("-")) return first;
+
+  return "";
+}
+
+function getDateKey(record){
+  if(record.dateKey) return record.dateKey;
+
+  if(record.dateOnly){
+    if(String(record.dateOnly).includes("-")) return record.dateOnly;
+    return convertOldDateToKey(record.dateOnly);
+  }
+
+  if(record.date) return convertOldDateToKey(record.date);
+
+  return "";
+}
+
+function localDateTime(dateKey){
+  const [y,m,d] = dateKey.split("-");
+  return `${d}/${m}/${y}, 09:00:00 am`;
+}
+
+function monthKey(dateKey){
+  return dateKey.slice(0,7);
+}
+
+function weekKey(dateKey){
+  const d = new Date(dateKey + "T00:00:00");
+  const day = d.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diffToMonday);
+  return d.toISOString().split("T")[0];
+}
+
+window.addWeeklySalary = async function(){
+  const dateKey = document.getElementById("selectedDate").value || todayKey();
+  const id = `manual_salary_${weekKey(dateKey)}`;
+
+  await set(ref(db,"expenses/" + id),{
+    localId:id,
+    name:"Employee Salary - 6 Days",
+    category:"Weekly Salary",
+    type:"Weekly Expense",
+    amount:WEEKLY_SALARY,
+    date:localDateTime(dateKey),
+    dateKey:dateKey,
+    auto:false,
+    source:"manual_weekly_salary",
+    status:"Paid",
+    dailySalary:DAILY_SALARY,
+    days:SALARY_DAYS
+  });
+
+  alert("Weekly salary added: ₹" + WEEKLY_SALARY);
+};
+
+window.addMonthlyRent = async function(){
+  const dateKey = document.getElementById("selectedDate").value || todayKey();
+  const id = `manual_rent_${monthKey(dateKey)}`;
+
+  await set(ref(db,"expenses/" + id),{
+    localId:id,
+    name:"Shop Rent",
+    category:"Monthly Rent",
+    type:"Monthly Expense",
+    amount:RENT_AMOUNT,
+    date:localDateTime(dateKey),
+    dateKey:dateKey,
+    auto:false,
+    source:"manual_monthly_rent",
+    status:"Paid"
+  });
+
+  alert("Monthly rent added: ₹" + RENT_AMOUNT);
+};
+
+function getExpenseGroup(e){
+  const source = String(e.source || "").toLowerCase();
+  const category = String(e.category || e.type || "").toLowerCase();
+
+  if(source.includes("salary") || category.includes("salary") || category.includes("weekly")){
+    return "weekly";
+  }
+
+  if(source.includes("rent") || category.includes("rent") || category.includes("monthly")){
+    return "monthly";
+  }
+
+  return "daily";
+}
+
+function dateInThisWeek(dateKey){
+  return weekKey(dateKey) === weekKey(todayKey());
+}
+
+function dateInThisMonth(dateKey){
+  return monthKey(dateKey) === monthKey(todayKey());
+}
+
+function render(){
+  let todayDaily = 0;
+  let todayWeekly = 0;
+  let todayMonthly = 0;
+  let weekTotal = 0;
+  let monthTotal = 0;
+  let allTotal = 0;
+
+  const expenseBody = document.getElementById("expenseTable");
+  expenseBody.innerHTML = "";
+
+  const sorted = [...expenses].sort((a,b)=>String(getDateKey(b)).localeCompare(String(getDateKey(a))));
+
+  sorted.forEach((e,i)=>{
+    const d = getDateKey(e);
+    const amt = Number(e.amount || 0);
+    const group = getExpenseGroup(e);
+
+    if(isPastOrToday(d)){
+      allTotal += amt;
+
+      if(d === todayKey()){
+        if(group === "daily") todayDaily += amt;
+        if(group === "weekly") todayWeekly += amt;
+        if(group === "monthly") todayMonthly += amt;
+      }
+
+      if(dateInThisWeek(d)) weekTotal += amt;
+      if(dateInThisMonth(d)) monthTotal += amt;
+    }
+
+    const sourceText =
+      group === "daily" ? "Daily Sales" :
+      group === "weekly" ? "Weekly Salary" :
+      "Monthly Rent";
+
+    expenseBody.innerHTML += `
+      <tr class="${group === 'daily' ? 'manual' : 'auto'}">
+        <td>${i+1}</td>
+        <td>${d || "-"}</td>
+        <td>${e.category || e.type || "Daily Expense"}</td>
+        <td>${e.name || e.expenseName || "-"}</td>
+        <td>₹${money(amt)}</td>
+        <td>
+          <span class="pill ${group === 'daily' ? 'manualP' : 'autoP'}">
+            ${sourceText}
+          </span>
+        </td>
+      </tr>
+    `;
+  });
+
+  document.getElementById("todayDailyExpense").innerText = money(todayDaily);
+  document.getElementById("todayWeeklyExpense").innerText = money(todayWeekly);
+  document.getElementById("todayMonthlyExpense").innerText = money(todayMonthly);
+  document.getElementById("weekExpense").innerText = money(weekTotal);
+  document.getElementById("monthExpense").innerText = money(monthTotal);
+  document.getElementById("totalExpense").innerText = money(allTotal);
+
+  renderDashboards();
+  drawChart();
+}
+
+function renderDashboards(){
+  const dailyMap = {};
+  const weeklyMap = {};
+  const monthlyMap = {};
+  const dateWise = {};
+
+  expenses.forEach(e=>{
+    const d = getDateKey(e);
+    if(!d || !isPastOrToday(d)) return;
+
+    const amt = Number(e.amount || 0);
+    const group = getExpenseGroup(e);
+
+    if(!dateWise[d]){
+      dateWise[d] = {daily:0, weekly:0, monthly:0, total:0};
+    }
+
+    if(group === "daily"){
+      dailyMap[d] = (dailyMap[d] || 0) + amt;
+      dateWise[d].daily += amt;
+    }
+
+    if(group === "weekly"){
+      const wk = weekKey(d);
+      weeklyMap[wk] = (weeklyMap[wk] || 0) + amt;
+      dateWise[d].weekly += amt;
+    }
+
+    if(group === "monthly"){
+      const mk = monthKey(d);
+      monthlyMap[mk] = (monthlyMap[mk] || 0) + amt;
+      dateWise[d].monthly += amt;
+    }
+
+    dateWise[d].total += amt;
+  });
+
+  const dailyBody = document.getElementById("dailyExpenseTable");
+  dailyBody.innerHTML = "";
+
+  Object.keys(dailyMap).sort().reverse().forEach(d=>{
+    dailyBody.innerHTML += `
+      <tr>
+        <td>${d}</td>
+        <td>₹${money(dailyMap[d])}</td>
+      </tr>
+    `;
+  });
+
+  if(Object.keys(dailyMap).length === 0){
+    dailyBody.innerHTML = `<tr><td colspan="2">No daily sales expenses</td></tr>`;
+  }
+
+  const weeklyBody = document.getElementById("weeklyExpenseTable");
+  weeklyBody.innerHTML = "";
+
+  Object.keys(weeklyMap).sort().reverse().forEach(w=>{
+    weeklyBody.innerHTML += `
+      <tr>
+        <td>${w}</td>
+        <td>₹${money(weeklyMap[w])}</td>
+      </tr>
+    `;
+  });
+
+  if(Object.keys(weeklyMap).length === 0){
+    weeklyBody.innerHTML = `<tr><td colspan="2">No weekly expenses</td></tr>`;
+  }
+
+  const monthlyBody = document.getElementById("monthlyExpenseTable");
+  monthlyBody.innerHTML = "";
+
+  Object.keys(monthlyMap).sort().reverse().forEach(m=>{
+    monthlyBody.innerHTML += `
+      <tr>
+        <td>${m}</td>
+        <td>₹${money(monthlyMap[m])}</td>
+      </tr>
+    `;
+  });
+
+  if(Object.keys(monthlyMap).length === 0){
+    monthlyBody.innerHTML = `<tr><td colspan="2">No monthly expenses</td></tr>`;
+  }
+
+  const dateWiseBody = document.getElementById("dateWiseExpenseTable");
+  dateWiseBody.innerHTML = "";
+
+  Object.keys(dateWise).sort().reverse().forEach(d=>{
+    const x = dateWise[d];
+    dateWiseBody.innerHTML += `
+      <tr>
+        <td>${d}</td>
+        <td>₹${money(x.daily)}</td>
+        <td>₹${money(x.weekly)}</td>
+        <td>₹${money(x.monthly)}</td>
+        <td><b>₹${money(x.total)}</b></td>
+      </tr>
+    `;
+  });
+
+  if(Object.keys(dateWise).length === 0){
+    dateWiseBody.innerHTML = `<tr><td colspan="5">No expenses found</td></tr>`;
+  }
+}
+
+function drawChart(){
+  const canvas = document.getElementById("expenseChart");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 280;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  let labels = [];
+  let values = [];
+
+  for(let i=13;i>=0;i--){
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    const key = d.toISOString().split("T")[0];
+
+    labels.push(d.toLocaleDateString("en-IN",{day:"2-digit",month:"short"}));
+
+    const total = expenses
+      .filter(e=>getDateKey(e)===key)
+      .reduce((s,e)=>s+Number(e.amount||0),0);
+
+    values.push(total);
+  }
+
+  const max = Math.max(...values,1);
+  const pad = 44;
+  const w = canvas.width - pad*2;
+  const h = canvas.height - pad*2;
+  const gap = w / values.length;
+  const bw = Math.max(14,gap*.55);
+
+  ctx.font = "13px Arial";
+  ctx.fillStyle = "#123524";
+  ctx.fillText("Last 14 Days Expense", pad, 22);
+
+  values.forEach((v,i)=>{
+    const x = pad + i*gap + (gap-bw)/2;
+    const bh = (v/max)*h;
+    const y = canvas.height - pad - bh;
+
+    ctx.fillStyle = "#19a463";
+    ctx.fillRect(x,y,bw,bh);
+
+    ctx.fillStyle = "#333";
+    ctx.save();
+    ctx.translate(x,canvas.height-14);
+    ctx.rotate(-.35);
+    ctx.fillText(labels[i],0,0);
+    ctx.restore();
+  });
+}
+
+onValue(expenseRef, snapshot=>{
+  expenses = [];
+
+  snapshot.forEach(child=>{
+    expenses.push({
+      id:child.key,
+      ...child.val()
+    });
+  });
+
+  render();
+});
+</script>
+
+</body>
+</html>

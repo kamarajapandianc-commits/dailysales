@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Login</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#0b3d24,#1c8c4a);
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.login-box{
+  width:360px;
+  background:white;
+  padding:28px;
+  border-radius:18px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.25);
+}
+h1{
+  text-align:center;
+  color:#123524;
+}
+.note{
+  background:#e8f5ec;
+  color:#123524;
+  padding:10px;
+  border-radius:8px;
+  font-size:14px;
+  margin-bottom:10px;
+}
+input,button{
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  font-size:16px;
+  box-sizing:border-box;
+  border-radius:10px;
+}
+input{
+  border:1px solid #ccc;
+}
+button{
+  background:#16884a;
+  color:white;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+button:hover{
+  background:#0f6b39;
+}
+.back{
+  display:block;
+  text-align:center;
+  margin-top:15px;
+  color:#16884a;
+  text-decoration:none;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-box">
+  <h1>🧄 Admin Login</h1>
+
+  <div class="note">
+    Garlic Store, Report, Daily Report pages-ku login required.
+  </div>
+
+  <input type="text" id="username" placeholder="Username">
+  <input type="password" id="password" placeholder="Password">
+
+  <button onclick="login()">Login</button>
+
+  <a class="back" href="index.html">← Daily Sales</a>
+</div>
+
+<script>
+function login(){
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value.trim();
+
+  if(username === "admin" && password === "velava123"){
+    sessionStorage.setItem("adminLoggedIn","true");
+
+    const next = new URLSearchParams(window.location.search).get("next");
+
+    if(next){
+      location.href = next;
+    }else{
+      location.href = "garlicstore.html";
+    }
+  }else{
+    alert("Wrong username or password");
+  }
+}
+
+document.addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    login();
+  }
+});
+</script>
+
+</body>
+</html>
